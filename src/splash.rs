@@ -1,17 +1,17 @@
 //! The opening animation: the logo alone in the middle of the screen, in a window of its own
 //! with real per-pixel transparency (a layered window), so it floats over the desktop whatever
-//! the graphics driver does with OpenGL. A blue dot pops up, slides to the edge and draws the
-//! ring, which glows once. It plays while the app loads; once the app's window shows, the logo
-//! fades out over it and the app's content fades in.
+//! the graphics driver does with OpenGL. The blue square pops up, slides to its corner and the
+//! white mark is revealed from it, in the logo's own colors. It plays while the app loads; once the
+//! app's window shows, the logo fades out over it and the app's content fades in.
 //!
-//! The logo is drawn in software, from distance fields: the same art as the icon (a gap at the
-//! upper right, rounded ends, a diagonal gradient), smooth at any size.
+//! The logo is drawn in software, from distance fields: the same art as the icon
+//! (assets/icon.svg: the octagon with the arrow and the blue square), smooth at any size.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-/// The ring is complete and has glowed once; the app may show from here on.
+/// The logo is complete; the app may show from here on.
 pub const DRAWN: f32 = 2.05;
 /// How long the logo takes to fade out once the app shows.
 const EXIT: f32 = 0.4;
@@ -64,60 +64,45 @@ impl Splash {
 /// `t` is the time since the start, `exit` goes 0 → 1 as the logo fades out.
 pub fn render(buf: &mut [u8], n: usize, l: f32, t: f32, exit: f32) {
     let c = n as f32 / 2.0;
-    let (a0, a1) = ring_angles();
     let pop = ease_out_back(seg(t, 0.0, 0.45));
     let mv = ease_in_out(seg(t, 0.45, 0.8));
     let sweep = ease_in_out(seg(t, 0.8, 1.7));
-    let pulse = (std::f32::consts::PI * seg(t, 1.7, DRAWN)).sin();
-    // while waiting for the app, the glow breathes slowly
-    let breathe = if t > DRAWN { 0.5 - 0.5 * (std::f32::consts::TAU * (t - DRAWN) / 1.6).cos() } else { 0.0 };
     let ex = ease_in_out(exit);
     let fade = 1.0 - ex;
 
-    enum Shape {
-        Dot { x: f32, y: f32, r: f32 },
-        Ring { s: f32, span: f32, glow: f32 },
-    }
-    let shape = if t < 0.8 {
-        let (ex_, ey_) = dir(a0);
-        let grow = if t < 0.45 { 1.0 } else { 1.0 + 0.25 * (1.0 - mv) };
-        Shape::Dot { x: ex_ * 0.375 * l * mv, y: ey_ * 0.375 * l * mv, r: 0.095 * l * pop * grow }
-    } else {
-        let s = l * (1.0 + 0.06 * pulse) * (1.0 - 0.12 * ex);
-        Shape::Ring { s, span: (a1 - a0) * sweep, glow: 0.35 + 0.65 * pulse + 0.25 * breathe }
-    };
+    // the mark fills its box like the old ring did; all shapes are in units of the mark
+    let m = l * 0.94 * (1.0 - 0.12 * ex);
+    // the square: pops in the middle, then slides to its corner
+    let half = SQ_HALF * pop * if t < 0.45 { 1.0 } else { 1.0 + 0.25 * (1.0 - mv) };
+    let sq = (SQ_CENTER.0 * mv, SQ_CENTER.1 * mv);
+    let drawing = t >= 0.8;
+    // the white mark is revealed from the square's corner (u + v = 1) towards the opposite one
+    let edge = 1.0 - 2.2 * sweep;
+    const WHITE: [f32; 3] = [255.0, 255.0, 255.0];
+    const BLUE: [f32; 3] = [38.0, 95.0, 232.0];
 
     for py in 0..n {
         for px in 0..n {
-            let x = px as f32 + 0.5 - c;
-            let y = py as f32 + 0.5 - c;
-            let (col, dist, glow_amt, glow_len) = match shape {
-                Shape::Dot { x: dx, y: dy, r } => {
-                    if r <= 0.0 {
-                        ([0.0; 3], f32::MAX, 0.0, 1.0)
-                    } else {
-                        let d = ((x - dx).powi(2) + (y - dy).powi(2)).sqrt() - r;
-                        let hl = ((x - dx + 0.4 * r).powi(2) + (y - dy + 0.4 * r).powi(2)).sqrt() / (1.4 * r);
-                        (mix([90.0, 210.0, 255.0], [37.0, 99.0, 235.0], hl.min(1.0)), d, 0.45, r * 0.9)
-                    }
-                }
-                Shape::Ring { s, span, glow } => {
-                    let d = arc_distance(x, y, 0.375 * s, a0, span) - 0.095 * s;
-                    let g = ((x + s / 2.0) + (y + s / 2.0)) / (2.0 * s);
-                    (mix([56.0, 200.0, 255.0], [29.0, 78.0, 216.0], ((g - 0.15) / 0.7).clamp(0.0, 1.0)), d, 0.5 * glow, s * 0.07)
-                }
+            let x = (px as f32 + 0.5 - c) / m;
+            let y = (py as f32 + 0.5 - c) / m;
+            let ds = if half > 0.0 { sd_box(x - sq.0, y - sq.1, half) * m } else { f32::MAX };
+            let (dw, cover) = if drawing && sweep > 0.0 {
+                let d = sd_poly(x, y, RING).min(sd_poly(x, y, ARROW)) * m;
+                (d, (((x + y) - edge) / 0.08).clamp(0.0, 1.0))
+            } else {
+                (f32::MAX, 0.0)
             };
-            let a = (0.5 - dist).clamp(0.0, 1.0) * fade;
-            let ga = if dist > 0.0 { glow_amt * (-dist / glow_len).exp() * fade } else { 0.0 };
-            let gc = [59.0, 130.0, 246.0];
-            let out_a = a + ga * (1.0 - a);
+            let aw = (0.5 - dw).clamp(0.0, 1.0) * cover;
+            let ab = (0.5 - ds).clamp(0.0, 1.0);
+            // the square sits on top of the mark where they touch
+            let a = (ab + aw * (1.0 - ab)) * fade;
+            let col = if ab + aw > 0.0 { mix(WHITE, BLUE, ab / (ab + aw * (1.0 - ab)).max(1e-6)) } else { BLUE };
             let i = (py * n + px) * 4;
-            // premultiplied BGRA
+            // premultiplied BGRA, the logo's own colors and nothing around it
             for (k, ch) in [2usize, 1, 0].into_iter().enumerate() {
-                let v = col[ch] * a + gc[ch] * ga * (1.0 - a);
-                buf[i + k] = v.round().clamp(0.0, 255.0) as u8;
+                buf[i + k] = (col[ch] * a).round().clamp(0.0, 255.0) as u8;
             }
-            buf[i + 3] = (out_a * 255.0).round().clamp(0.0, 255.0) as u8;
+            buf[i + 3] = (a * 255.0).round().clamp(0.0, 255.0) as u8;
         }
     }
 }
@@ -147,29 +132,45 @@ pub fn write_frames(dir: &str) {
     }
 }
 
-/// The ring runs clockwise from a0 to a1 (degrees, 0 = east, y down), leaving a gap at the
-/// upper right whose rounded ends reach -22° and -62°, like the icon.
-fn ring_angles() -> (f32, f32) {
-    let ext = (0.095f32 / 0.375).asin().to_degrees();
-    (-22.0 + ext, 298.0 - ext)
+// The logo's shapes (assets/icon.svg), in units of the mark: it spans -0.5..0.5, y down.
+const fn pt(x: f32, y: f32) -> (f32, f32) {
+    ((x - 511.5) / 767.0, (y - 511.5) / 767.0)
 }
+/// The octagon, open at the lower right where the square sits.
+const RING: &[(f32, f32)] = &[
+    pt(309.0, 128.0), pt(714.0, 128.0), pt(895.0, 308.0), pt(895.0, 679.0), pt(788.0, 786.0), pt(788.0, 351.0),
+    pt(672.0, 235.0), pt(351.0, 235.0), pt(235.0, 351.0), pt(235.0, 672.0), pt(351.0, 788.0), pt(786.0, 788.0),
+    pt(679.0, 895.0), pt(309.0, 895.0), pt(128.0, 715.0), pt(128.0, 308.0),
+];
+/// The arrow pointing up, inside the octagon.
+const ARROW: &[(f32, f32)] = &[pt(344.0, 554.0), pt(511.0, 387.0), pt(679.0, 554.0), pt(679.0, 703.0), pt(512.0, 536.0), pt(344.0, 702.0)];
+/// The blue square: its center and half its side.
+const SQ_CENTER: (f32, f32) = pt(841.5, 841.5);
+const SQ_HALF: f32 = 53.5 / 767.0;
 
-/// Distance from (x, y) to an arc of radius `r` from `from` degrees, `span` degrees clockwise.
-fn arc_distance(x: f32, y: f32, r: f32, from: f32, span: f32) -> f32 {
-    let ang = y.atan2(x).to_degrees();
-    if (ang - from).rem_euclid(360.0) <= span {
-        return ((x * x + y * y).sqrt() - r).abs();
+/// Signed distance to a simple polygon (negative inside).
+fn sd_poly(x: f32, y: f32, v: &[(f32, f32)]) -> f32 {
+    let mut d = (x - v[0].0).powi(2) + (y - v[0].1).powi(2);
+    let mut s = 1.0;
+    let mut j = v.len() - 1;
+    for i in 0..v.len() {
+        let (ex, ey) = (v[j].0 - v[i].0, v[j].1 - v[i].1);
+        let (wx, wy) = (x - v[i].0, y - v[i].1);
+        let h = ((wx * ex + wy * ey) / (ex * ex + ey * ey)).clamp(0.0, 1.0);
+        d = d.min((wx - ex * h).powi(2) + (wy - ey * h).powi(2));
+        let c = [y >= v[i].1, y < v[j].1, ex * wy > ey * wx];
+        if c.iter().all(|&b| b) || c.iter().all(|&b| !b) {
+            s = -s;
+        }
+        j = i;
     }
-    let end = |deg: f32| {
-        let (dx, dy) = dir(deg);
-        ((x - dx * r).powi(2) + (y - dy * r).powi(2)).sqrt()
-    };
-    end(from).min(end(from + span))
+    s * d.sqrt()
 }
 
-fn dir(deg: f32) -> (f32, f32) {
-    let a = deg.to_radians();
-    (a.cos(), a.sin())
+/// Signed distance to a square centered on the origin.
+fn sd_box(x: f32, y: f32, half: f32) -> f32 {
+    let (qx, qy) = (x.abs() - half, y.abs() - half);
+    (qx.max(0.0).powi(2) + qy.max(0.0).powi(2)).sqrt() + qx.max(qy).min(0.0)
 }
 
 fn mix(a: [f32; 3], b: [f32; 3], t: f32) -> [f32; 3] {

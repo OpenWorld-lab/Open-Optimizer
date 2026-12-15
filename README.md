@@ -39,9 +39,9 @@ Seja realista quanto ao efeito: remover tarefas, telemetria e apps de fábrica e
 
 ### Abertura
 
-<p align="center"><img src="assets/icon.png" alt="Logo do Open Optimizer" width="160"></p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/logo.png"><img src="assets/logo-claro.png" alt="Logo do Open Optimizer" width="160"></picture></p>
 
-Ao abrir, a logo aparece solta no meio da tela: um ponto azul surge, desenha o anel e brilha enquanto o app carrega. Quando o app fica pronto, a logo se dissolve e a janela aparece.
+Ao abrir, a logo aparece solta no meio da tela: o quadrado azul surge, vai para o canto, revela o octógono com a seta enquanto o app carrega. Quando o app fica pronto, a logo se dissolve e a janela aparece.
 
 ### Telas
 
@@ -65,7 +65,7 @@ Ao abrir, a logo aparece solta no meio da tela: um ponto azul surge, desenha o a
 |---|---|
 | ![Licenças](docs/screenshots/licencas.png) | ![Janela pequena](docs/screenshots/janela-pequena.png) |
 
-O menu lateral fica recolhido só com os ícones e se abre por cima da página quando o mouse passa por ele. Os anéis e barras de medição seguem o desenho da logo: pontas arredondadas, o degradê azul e uma sombra suave no lugar do fundo preto. Na aba Rede, os medidores só trabalham enquanto a aba está aberta, e o teste de velocidade roda apenas quando você clica em **Testar velocidade**.
+O menu lateral fica recolhido só com os ícones e se abre por cima da página quando o mouse passa por ele. Os anéis e barras de medição têm pontas arredondadas, o degradê azul e uma sombra suave no lugar do fundo preto. Na aba Rede, os medidores só trabalham enquanto a aba está aberta, e o teste de velocidade roda apenas quando você clica em **Testar velocidade**.
 
 O teste de velocidade mede onde você escolher em **Onde medir**:
 

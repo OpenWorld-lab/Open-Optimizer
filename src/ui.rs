@@ -681,12 +681,13 @@ pub fn icon_tile(ui: &mut Ui, glyph: &str, fg: Color32, bg: Color32, size: f32) 
     ui.painter().text(rect.center(), Align2::CENTER_CENTER, glyph, FontId::proportional(size * 0.5), fg);
 }
 
-/// Our own mark: a rounded tile with a stylised "O" and a bolt-shaped slash.
-pub fn logo(ui: &mut Ui, _p: &Pal, size: f32) -> egui::Rect {
-    // The app mark: the same art as the .exe icon (assets/icon.png), loaded once per run.
-    let id = egui::Id::new("open_optimizer_logo");
+/// Our own mark: the octagon with the arrow and the blue square, white on the dark theme and
+/// black on the light one (assets/logo.png and assets/logo-claro.png), loaded once per run.
+pub fn logo(ui: &mut Ui, p: &Pal, size: f32) -> egui::Rect {
+    let id = egui::Id::new(if p.dark { "open_optimizer_logo" } else { "open_optimizer_logo_claro" });
     let tex = ui.ctx().data_mut(|d| d.get_temp::<egui::TextureHandle>(id)).unwrap_or_else(|| {
-        let img = image::load_from_memory(include_bytes!("../assets/icon.png")).expect("assets/icon.png").to_rgba8();
+        let bytes: &[u8] = if p.dark { include_bytes!("../assets/logo.png") } else { include_bytes!("../assets/logo-claro.png") };
+        let img = image::load_from_memory(bytes).expect("assets/logo.png").to_rgba8();
         let (w, h) = img.dimensions();
         let color = egui::ColorImage::from_rgba_unmultiplied([w as usize, h as usize], img.as_raw());
         let t = ui.ctx().load_texture("logo", color, egui::TextureOptions::LINEAR);

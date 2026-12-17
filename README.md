@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/banner.png" alt="Open Optimizer" width="100%"></p>
+
 # Open Optimizer
 
 Otimizador de Windows gratuito e de código aberto, **com todas as opções liberadas**: sem conta, sem login e sem licença.

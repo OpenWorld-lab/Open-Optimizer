@@ -1,7 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1369.6 1369.6">
-  <title>Open Optimizer</title>
-  <rect width="1369.6" height="1369.6" rx="301.3" fill="#09090b"/>
-  <polygon points="482.3,301.3 887.3,301.3 1068.3,481.3 1068.3,852.3 961.3,959.3 961.3,524.3 845.3,408.3 524.3,408.3 408.3,524.3 408.3,845.3 524.3,961.3 959.3,961.3 852.3,1068.3 482.3,1068.3 301.3,888.3 301.3,481.3" fill="#ffffff"/>
-  <polygon points="517.3,727.3 684.3,560.3 852.3,727.3 852.3,876.3 685.3,709.3 517.3,875.3" fill="#ffffff"/>
-  <rect x="961.3" y="961.3" width="107" height="107" fill="#265fe8"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#f9f8f4"/><g transform="translate(25.6 25.6) scale(.9)"><mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512"><rect width="512" height="512" fill="#fff"/><g transform="rotate(-24 256 256)"><path d="M46 256A210 72 0 0 0 466 256" fill="none" stroke="#000" stroke-width="54"/></g></mask><g mask="url(#m)"><path d="M292 72L150 290H244L220 440L362 222H268Z" fill="#1b1f27" stroke="#1b1f27" stroke-width="34" stroke-linejoin="round"/></g><g transform="rotate(-24 256 256)"><path d="M150 194C86 208 46 230 46 256C46 296 140 328 256 328C372 328 466 296 466 256C466 230 426 208 362 194" fill="none" stroke="#00e5ff" stroke-width="26" stroke-linecap="round"/></g></g></svg>

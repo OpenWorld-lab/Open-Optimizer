@@ -6,6 +6,13 @@ name: Publicar a versão nova
 on:
   push:
     branches: [main]
+    # docs-only pushes don't publish a new .exe. .md files are listed one by one on purpose:
+    # THIRD_PARTY_LICENSES.md is compiled into the app, so it must still trigger a release.
+    paths-ignore:
+      - "docs/**"
+      - "MECHANICS.md"
+      - "README.md"
+      - "ui-check/audit-report.md"
   workflow_dispatch:
 
 permissions:
